@@ -6,7 +6,7 @@ from typing import Annotated
 import asyncpg
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, Form, HTTPException, Path, Request, Query, UploadFile, status
-from fastapi.responses import HTMLResponse, PlainTextResponse, StreamingResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response, StreamingResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 
@@ -115,7 +115,7 @@ async def relation_json(relation_id: int,
                        ):
 
     content = await relation_start(conn, "ST_AsGeoJSON", relation_id, x, y, z)
-    return JSONResponse(content=content)
+    return Response(content=content, media_type="application/json")
 
 @app.get("/relation/{relation_id}.png", response_class=PNGStreamingResponse)
 async def relation_png(relation_id: int,
@@ -252,7 +252,7 @@ async def user_polygon_json(name: str,
     else:
         status_code = 200
 
-    return JSONResponse(content=content, status_code=status_code)
+    return Response(content=content, media_type="application/json", status_code=status_code)
 
 @app.get("/user_polygon/{name}.png", response_class=PNGStreamingResponse)
 async def user_polygon_png(name: str,
@@ -439,7 +439,7 @@ async def union_json(relations_id: Annotated[str, Path(description="List of rela
                     ):
 
     content = await union_start(conn, "ST_AsGeoJSON", relations_id, x, y, z, name)
-    return JSONResponse(content=content)
+    return Response(content=content, media_type="application/json")
 
 @app.get("/union/{relations_id}.png", response_class=PNGStreamingResponse)
 async def union_png(relations_id: Annotated[str, Path(description="List of relation ids, separated by ','", pattern="^[0-9]+(,[0-9]+)*$")],
