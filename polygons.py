@@ -6,6 +6,7 @@ from typing import Annotated
 import asyncpg
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, Form, HTTPException, Path, Request, Query, UploadFile, status
+from fastapi.openapi.docs import get_redoc_html
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response, StreamingResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
@@ -22,7 +23,7 @@ async def lifespan(app: FastAPI):
     yield
     await app.state.pool.close()
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, redoc_url=None)
 templates = Jinja2Templates(directory="templates")
 
 async def get_db_connection(request: Request):
@@ -67,6 +68,18 @@ async def root(request: Request,
     context["last_user_polygons"] = await conn.fetch(sql_list)
 
     return templates.TemplateResponse(request=request, name="index.html", context=context)
+
+# -------------
+# Documentation
+# -------------
+
+@app.get("/redoc", include_in_schema=False)
+def redoc():
+    return get_redoc_html(
+        openapi_url=app.openapi_url,
+        title=f"{app.title} - ReDoc",
+        redoc_js_url="https://cdn.jsdelivr.net/npm/redoc@2/bundles/redoc.standalone.js",
+    )
 
 # ---------------
 # Simple relation
