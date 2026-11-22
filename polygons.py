@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
     yield
     await app.state.pool.close()
 
-app = FastAPI(root_path="/dev", lifespan=lifespan)
+app = FastAPI(lifespan=lifespan)
 templates = Jinja2Templates(directory="templates")
 
 async def get_db_connection(request: Request):
