@@ -108,7 +108,7 @@ async def relation_start(conn: asyncpg.Connection,
         raise HTTPException(status_code=500, detail="Polygon couldn't be generated - " + repr(e))
 
     try:
-        sql_list = f"""SELECT {sql_func}(ST_Union(geom))
+        sql_list = f"""SELECT {sql_func}(geom)
                        FROM polygons WHERE id = $1 AND params = $2"""
         content = await conn.fetchval(sql_list, relation_id, params)
     except asyncpg.PostgresError as e:
