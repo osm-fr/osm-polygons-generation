@@ -164,15 +164,21 @@ def render_png(wkt_geom: str) -> io.BytesIO:
 
             return (x, y) if z is None else (x, y, z)
 
-        geom = shapely.ops.transform(shift_longitudes, geom)
+        previous_diff = max_x - min_x
+        new_geom = shapely.ops.transform(shift_longitudes, geom)
+
+        (min_x, min_y, max_x, max_y) = new_geom.bounds
+
+        # Keep changes only if the new geom is smaller
+        if max_x - min_x < previous_diff:
+            geom = new_geom
+
+            # shift back -180 if most of the geometry is in the West hemisphere
+            if (min_x + max_x) / 2 > 180:
+                geom = shapely.affinity.translate(geom, xoff=-360)
 
         (min_x, min_y, max_x, max_y) = geom.bounds
 
-        # shift back -180 if most of the geometry is in the West hemisphere
-        if (min_x + max_x) / 2 > 180:
-            geom = shapely.affinity.translate(geom, xoff=-360)
-
-    (min_x, min_y, max_x, max_y) = geom.bounds
     diff_x = max_x - min_x
     diff_y = max_y - min_y
 
