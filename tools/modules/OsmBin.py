@@ -47,11 +47,12 @@
 # print bin.RelationGet(12)
 # print bin.RelationFullRecur(12)
 
+import json
 import os
 import sys
 import unittest
 
-from modules.lockfile import lockfile
+from tools.modules.lockfile import lockfile
 
 from . import OsmReader
 
@@ -200,7 +201,7 @@ class OsmBin:
 
         self.node_id_size = 5
 
-    def __del__(self):
+    def close(self):
         try:
             self._fNode_crd.close()
             self._fWay_idx.close()
@@ -210,6 +211,19 @@ class OsmBin:
         if self._mode == "w":
             self._WriteFree()
             del self._lock
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+        return False
 
     def _ReadFree(self):
         self._free = {}
@@ -340,9 +354,10 @@ class OsmBin:
         RelationId = "%09d" % RelationId
         RelFolder  = self._reldir + "/" + RelationId[0:3] + "/" + RelationId[3:6] + "/"
         RelFile    = RelationId[6:9]
-        if os.path.exists(RelFolder + RelFile):
-            return eval(open(RelFolder + RelFile).read())
-        else:
+        try:
+            with open(RelFolder + RelFile, encoding="utf-8") as f:
+                return json.load(f)
+        except FileNotFoundError:
             return None
 
     def RelationCreate(self, data):
